@@ -1,83 +1,161 @@
-port: 7890
-socks-port: 7891
-allow-lan: true
-mode: Rule
+mixed-port: 7890
+allow-lan: false
+mode: rule
 log-level: info
-
-external-controller: :9090
-ipv6: true
-
+ipv6: false
 
 proxies:
-  # ---- 主节点：Gcore IPv6（推荐，当前网络实测可用） ----
-  - name: "Gcore-V6"
+  - name: "GCore-official"
     type: vless
-    server: "2a03:90c0:999c::fe"      # 固定 IPv6 字面量，不走 DNS
+    server: proxy.lee617.de5.net
     port: 443
-    uuid: 1975e9dc-dd3a-4e96-b9c3-84215e113548
-    udp: true
-    tls: true
-    servername: lee617.cc.cd
-    alpn: [http/1.1]
-    client-fingerprint: chrome
+    uuid: 36a2c63e-7e62-4d8e-aea5-0ad3c4cd0817
     network: ws
+    tls: true
+    udp: true
+    alpn:
+      - http/1.1
+    servername: proxy.lee617.de5.net
+    client-fingerprint: chrome
     ws-opts:
-      path: /go
+      path: /ws
       headers:
-        Host: lee617.cc.cd
-
-  # ---- 备用：Gcore IPv4（只有在不阻断 *.cc.cd SNI 的网络里才可用） ----
-  - name: "Gcore-V4"
+        Host: proxy.lee617.de5.net
+    smux:
+      enabled: true
+      protocol: smux
+      max-connections: 4
+      min-streams: 4
+      padding: false
+      statistic: false
+      only-tcp: false  
+  - name: "GCore-1"
     type: vless
-    server: "81.28.12.254"
+    server: 92.223.120.146   #proxy.lee617.de5.net
     port: 443
-    uuid: 1975e9dc-dd3a-4e96-b9c3-84215e113548
-    udp: true
-    tls: true
-    servername: lee617.cc.cd
-    alpn: [http/1.1]
-    client-fingerprint: chrome
+    uuid: 36a2c63e-7e62-4d8e-aea5-0ad3c4cd0817
     network: ws
+    tls: true
+    udp: true
+    alpn:
+      - http/1.1
+    servername: proxy.lee617.de5.net
+    client-fingerprint: chrome
     ws-opts:
-      path: /go
+      path: /ws
       headers:
-        Host: lee617.cc.cd
-
-  # ---- 回退：Cloudflare（纯 IPv4 网络下使用） ----
-  - name: "CF-Fallback"
+        Host: proxy.lee617.de5.net
+    smux:
+      enabled: true
+      protocol: smux
+      max-connections: 4
+      min-streams: 4
+      padding: false
+      statistic: false
+      only-tcp: false
+  - name: "GCore-2"
     type: vless
-    server: 617.us.ci
+    server: 93.123.17.151   #proxy.lee617.de5.net
     port: 443
-    uuid: 1975e9dc-dd3a-4e96-b9c3-84215e113548
-    udp: true
-    tls: true
-    servername: 617.us.ci
-    alpn: [http/1.1]
-    client-fingerprint: chrome
+    uuid: 36a2c63e-7e62-4d8e-aea5-0ad3c4cd0817
     network: ws
+    tls: true
+    udp: true
+    alpn:
+      - http/1.1
+    servername: proxy.lee617.de5.net
+    client-fingerprint: chrome
     ws-opts:
-      path: /go
+      path: /ws
       headers:
-        Host: 617.us.ci
+        Host: proxy.lee617.de5.net
+    smux:
+      enabled: true
+      protocol: smux
+      max-connections: 4
+      min-streams: 4
+      padding: false
+      statistic: false
+      only-tcp: false
+  - name: "GCore-v6-1"
+    type: vless
+    server: "2a03:90c0:21:2801::146"   #proxy.lee617.de5.net
+    port: 443
+    uuid: 36a2c63e-7e62-4d8e-aea5-0ad3c4cd0817
+    network: ws
+    tls: true
+    udp: true
+    alpn:
+      - http/1.1
+    servername: proxy.lee617.de5.net
+    client-fingerprint: chrome
+    ws-opts:
+      path: /ws
+      headers:
+        Host: proxy.lee617.de5.net
+    smux:
+      enabled: true
+      protocol: smux
+      max-connections: 4
+      min-streams: 4
+      padding: false
+      statistic: false
+      only-tcp: false
+  - name: "GCore-v6-2"
+    type: vless
+    server: "2a03:90c0:11:2801::151"   #proxy.lee617.de5.net
+    port: 443
+    uuid: 36a2c63e-7e62-4d8e-aea5-0ad3c4cd0817
+    network: ws
+    tls: true
+    udp: true
+    alpn:
+      - http/1.1
+    servername: proxy.lee617.de5.net
+    client-fingerprint: chrome
+    ws-opts:
+      path: /ws
+      headers:
+        Host: proxy.lee617.de5.net      
+    smux:
+      enabled: true
+      protocol: smux
+      max-connections: 4
+      min-streams: 4
+      padding: false
+      statistic: false
+      only-tcp: false
 
 proxy-groups:
-  # 默认走 Auto：优先 Gcore-V6，不可用时自动切 CF
-  - name: "Proxy"
-    type: select
-    proxies: ["Auto", "Gcore-V6", "Gcore-V4", "CF-Fallback", "DIRECT"]
-
-  - name: "Auto"
-    type: fallback
-    url: "https://www.gstatic.com/generate_204"
+  - name: "GCore-auto"
+    type: url-test
+    timeout: 5000
     interval: 300
-    timeout: 3000
-    lazy: true
-    proxies: ["Gcore-V6", "CF-Fallback"]
+    tolerance: 100
+    proxies:
+      - GCore-1
+      - GCore-2
+      - GCore-v6-1
+      - GCore-v6-2     
+      - "GCore-official"
+  - name: "GCore-fallback"
+    type: fallback
+    proxies:
+      - GCore-1
+      - GCore-2
+      - GCore-v6-1
+      - GCore-v6-2    
+      - "GCore-official"  
+  - name: "PROXY"
+    type: select
+    proxies:
+      - "GCore-fallback"
+      - "GCore-auto"
+      - "GCore-official"
+      - DIRECT
 
 rules:
-  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-  - GEOIP,CN,DIRECT
-  - MATCH,Proxy
+  - 'DOMAIN-SUFFIX,cn,DIRECT'
+  - 'DOMAIN-KEYWORD,-cn,DIRECT'
+  - 'GEOIP,CN,DIRECT'
+  - 'MATCH,PROXY'
